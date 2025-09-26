@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Zafkiel – Superior Extreme Gameplay v2.0</title>
+    <link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+    <h1>Zafkiel – RohRobot Superior Extreme</h1>
+
+    <div id="game-container">
+        <div class="controls">
+            <h3>Human Interactions</h3>
+            <button onclick="triggerEvent('Arifi','ramah')">Arifi: Ramah</button>
+            <button onclick="triggerEvent('Lyra','ramah')">Lyra: Ramah</button>
+            <button onclick="triggerEvent('Musuh','bahaya')">Musuh: Bahaya</button>
+            <button onclick="triggerEvent('Lyra','provokasi')">Lyra: Provokasi</button>
+            <button onclick="addEnergy('Arifi', 20)">Arifi: Isi Energi +20</button>
+            <button onclick="addEnergy('Lyra', 15)">Lyra: Isi Energi +15</button>
+        </div>
+
+        <canvas id="gameCanvas" width="600" height="400"></canvas>
+
+        <div id="status-panel" class="status-panel">
+            <h3>Zafkiel Status</h3>
+            <div id="status-panel-content">
+                <p><strong>Mood:</strong> <span id="status-mood">tenang</span></p>
+                <p><strong>Energi:</strong> <span id="status-energy">100.0</span></p>
+                <p><strong>Misi Aktif:</strong> <span id="status-mission">observasi</span></p>
+                <p><strong>Objectives:</strong></p>
+                <ul id="status-objectives"></ul>
+            </div>
+        </div>
+    </div>
+    
+    <div id="log"></div>
+
+    <script src="scripts/zafkiel-core.js"></script>
+    <script src="scripts/zafkiel-visual.js"></script>
+    <script src="scripts/zafkiel-mission.js"></script>
+    <script src="scripts/zafkiel-sound.js"></script>
+
+    <script>
+        // --- Initialization ---
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        window.zafkiel = new ZafkielCore("Zafkiel", ctx);
+        window.zafkielVisual = new ZafkielVisual(window.zafkiel);
+        window.zafkielMission = new ZafkielMission(window.zafkiel);
+        window.zafkielSound = new ZafkielSound(window.zafkiel);
+
+        window.zafkiel.initializeSuperior();
+
+        // --- UI Helper ---
+        const logDiv = document.getElementById("log");
+        function log(message) {
+            logDiv.innerHTML += `> ${message}<br>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStatusPanel() {
+            document.getElementById('status-mood').textContent = zafkiel.currentDominantMood;
+            document.getElementById('status-energy').textContent = zafkiel.energy.toFixed(1);
+            document.getElementById('status-mission').textContent = zafkielMission.activeMissions.map(m => m.name).join(', ') || 'Tidak ada';
+            
+            const objectivesList = document.getElementById('status-objectives');
+            objectivesList.innerHTML = '';
+            zafkielMission.objectives.forEach(obj => {
+                const li = document.createElement('li');
+                li.textContent = `${obj.description} (${obj.completed ? '✓' : '✗'})`;
+                li.style.textDecoration = obj.completed ? 'line-through' : 'none';
+                objectivesList.appendChild(li);
+            });
+        }
+
+        // --- Main Game Loop ---
+        function loop() {
+            zafkiel.updateSuperior();
+            zafkielVisual.updateAndDraw();
+            zafkielMission.autoMissionSuperior();
+            zafkielSound.updateSuperior();
+            updateStatusPanel();
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+        // --- Event Triggers ---
+        function triggerEvent(human, event) {
+            zafkiel.respondSuperior(human, event);
+            zafkielSound.playEventSound(event);
+            
+            if(event === 'bahaya') {
+                zafkielVisual.triggerScreenShake(15);
+                zafkielVisual.createParticles(zafkiel.x, zafkiel.y, 'danger');
+            } else if (event === 'ramah') {
+                zafkielVisual.createParticles(zafkiel.x, zafkiel.y, 'happy');
+            }
+
+            log(`[EVENT] ${human} memicu "${event}"`);
+        }
+
+        function addEnergy(human, amount) {
+            zafkiel.addEnergySuperior(human, amount);
+            zafkielSound.playEventSound('energy');
+            zafkielVisual.createParticles(zafkiel.x, zafkiel.y, 'energy');
+            log(`[ENERGY] ${human} menambah energi Zafkiel +${amount}`);
+        }
+
+        // --- Canvas Interaction ---
+        canvas.addEventListener("click", (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            let clickedHuman = null;
+            for(const name in zafkiel.knownHumans){
+                const human = zafkiel.knownHumans[name];
+                const distance = Math.sqrt(Math.pow(mouseX - human.x, 2) + Math.pow(mouseY - human.y, 2));
+                if(distance < 20) {
+                    clickedHuman = name;
+                    break;
+                }
+            }
+            
+            if(clickedHuman){
+                 log(`[CLICK] Memberi energi +5 ke Zafkiel via ${clickedHuman}.`);
+                 addEnergy(clickedHuman, 5);
+            } else {
+                 log(`[CLICK] Area kosong diklik.`);
+            }
+        });
+    </script>
+</body>
+</html>
